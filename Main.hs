@@ -1,9 +1,7 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 
 -- | Багатопотокове обмінне сортування зі злиттям Бетчера (Batcher's
---   merge-exchange sort).  Компілювати з ключем -threaded, запускати з
---   +RTS -N<RівеньПаралелізму> -RTS, щоб потоки виконувались на кількох ядрах.
-module Main (main) where
+
 
 import Control.Concurrent (MVar, forkIO, newEmptyMVar, putMVar, takeMVar)
 import Control.Monad (forM_, replicateM)
@@ -14,15 +12,13 @@ import Data.List (sort)
 import System.IO (hFlush, stdout)
 import Text.Read (readMaybe)
 
--- | Один етап мережі: список пар індексів, які треба порівняти й,
---   за потреби, обміняти.  У межах етапу пари не перетинаються, тому
---   їх можна виконувати одночасно без блокувань.
+
 type Comparators = [(Int, Int)]
 
--- | Повідомлення для потоку-працівника: Nothing — завершення роботи.
+
 type Job = Maybe Comparators
 
--- | Найбільший ступінь двійки, що не перевищує n.
+
 highestPowerOfTwo :: Int -> Int
 highestPowerOfTwo n = go 1
   where
@@ -30,13 +26,7 @@ highestPowerOfTwo n = go 1
       | p * 2 <= n = go (p * 2)
       | otherwise  = p
 
--- | Генерація всіх етапів мережі Бетчера для масиву довжини n.
---   Це ітеративна форма алгоритму M (Batcher's merge-exchange sort):
---     P = 2^(T-1), 2^(T-2), ..., 1;  T = floor(lg n)
---     R = 0, D = P
---     для Q = 2^(T-1), ..., P:
---        порівнюємо A[i] і A[i+D] для всіх i, де (i & P) == R
---        D = Q - P, R = P
+
 batcherStages :: Int -> [Comparators]
 batcherStages n = filter (not . null) (concatMap (roundsFor p0) ps)
   where
@@ -57,7 +47,7 @@ batcherStages n = filter (not . null) (concatMap (roundsFor p0) ps)
                           ]
               in pairs : go qNext p dNext
 
--- | Порівняння з обміном в масиві, що спільно використовується потоками.
+
 exchange :: IOUArray Int Int -> (Int, Int) -> IO ()
 exchange arr (i, j) = do
   a <- readArray arr i
@@ -66,7 +56,7 @@ exchange arr (i, j) = do
     then writeArray arr i b >> writeArray arr j a
     else pure ()
 
--- | Розбиття етапу на k неперетинних ділянок ( статичний баланс ).
+
 splitWork :: Int -> [a] -> [[a]]
 splitWork k xs = go k xs
   where
@@ -77,8 +67,7 @@ splitWork k xs = go k xs
           (part, rest') = splitAt size rest
       in part : go (cnt - 1) rest'
 
--- | Потік-працівник: отримує чергову порцію порівнянь, виконує її
---   і сповіщає головний потік через MVar-бар'єр.
+
 worker :: IOUArray Int Int -> MVar Job -> MVar () -> IO ()
 worker arr inbox done = loop
   where
@@ -92,9 +81,7 @@ worker arr inbox done = loop
           loop
 
 -- | Сортування за допомогою рівно k потоків.
---   Повертає відсортований масив, кількість етапів і кількість порівнянь.
-batcherSort :: Int -> [Int] -> IO ([Int], Int, Int)
-batcherSort k xs
+
   | n <= 1 = pure (xs, 0, 0)
   | otherwise = do
       arr <- newListArray (0, n - 1) xs :: IO (IOUArray Int Int)
@@ -119,8 +106,7 @@ batcherSort k xs
     n = length xs
     stages = batcherStages n
 
--- | Безпечне перетворення рядка в Int: числа, що не поміщаються в Int,
---   вважаються помилковими (Read Int для Int може «перевернути» велике число).
+
 parseInt :: String -> Maybe Int
 parseInt s = do
   x <- readMaybe s :: Maybe Integer
@@ -128,7 +114,7 @@ parseInt s = do
     then Just (fromInteger x)
     else Nothing
 
--- | Зчитування додатнього цілого числа з клавіатури.
+
 readPositive :: String -> IO Int
 readPositive msg = do
   putStr msg
@@ -140,7 +126,7 @@ readPositive msg = do
       putStrLn "Помилка: введіть ціле число, більше за 0."
       readPositive msg
 
--- | Зчитування n цілих чисел (можна вводити в один рядок або в кілька).
+
 readNumbers :: Int -> IO [Int]
 readNumbers = go []
   where
