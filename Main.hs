@@ -1,8 +1,7 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 
 -- | Багатопотокове обмінне сортування зі злиттям Бетчера (Batcher's
---   merge-exchange sort).  Компілювати з ключем -threaded, запускати з
---   +RTS -N<рівеньПаралелізму> -RTS, щоб потоки виконувались на кількох ядрах.
+
 module Main (main) where
 
 import Control.Concurrent (MVar, forkIO, newEmptyMVar, putMVar, takeMVar)
@@ -82,8 +81,7 @@ worker arr inbox done = loop
           putMVar done ()
           loop
 
--- | Сортування за допомогою рівно k потоків.
---   Повертає відсортований масив, кількість етапів і кількість порівнянь.
+
 batcherSort :: Int -> [Int] -> IO ([Int], Int, Int)
 batcherSort k xs
   | n <= 1 = pure (xs, 0, 0)
